@@ -1,40 +1,44 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
 
-const STAFF_ACCOUNTS = [
-  { username: 'lab1', password: 'lab123', role: 'Lab-Staff', name: 'Nguyễn Văn Lab', avatar: 'https://randomuser.me/api/portraits/men/12.jpg' },
-  { username: 'reg1', password: 'reg123', role: 'Registration-staff', name: 'Trần Thị Thu Ngân', avatar: 'https://randomuser.me/api/portraits/women/22.jpg' },
-  { username: 'manager1', password: 'manager123', role: 'Manager', name: 'Lê Quang Quản Lý', avatar: 'https://randomuser.me/api/portraits/men/33.jpg' },
-  { username: 'doctor1', password: 'doc123', role: 'Doctor', name: 'BS. Lê Văn C', avatar: 'https://randomuser.me/api/portraits/men/45.jpg' },
-];
-
-const StaffLogin = ({ onLogin }) => {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+const StaffLogin = () => {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { login, getDefaultPath } = useAuth();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const found = STAFF_ACCOUNTS.find(
-      (acc) => acc.username === username && acc.password === password
-    );
-    if (found) {
-      setError('');
-      onLogin && onLogin(found);
-      // Determine redirect path: original or default
-      const from = location.state?.from || (found.role === 'Lab-Staff' ? '/lab-staff' : '/');
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await login(username, password, "staff");
+
+      // Redirect back to original location or staff dashboard
+      const from = location.state?.from || getDefaultPath(result.user.role);
       navigate(from, { replace: true });
-    } else {
-      setError('Sai tài khoản hoặc mật khẩu!');
+    } catch (error) {
+      console.error("Login error:", error);
+      setError(error.message);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-green-50">
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
-        <h2 className="text-2xl font-bold text-green-700 mb-6 text-center">Đăng nhập Nhân viên</h2>
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white p-8 rounded-xl shadow-md w-full max-w-md"
+      >
+        <h2 className="text-2xl font-bold text-green-700 mb-6 text-center">
+          Đăng nhập Nhân viên
+        </h2>
         <div className="mb-4">
           <label className="block text-gray-700 mb-1">Tên đăng nhập</label>
           <input
@@ -57,19 +61,18 @@ const StaffLogin = ({ onLogin }) => {
             required
           />
         </div>
-        {error && <div className="text-red-600 mb-3 text-sm">{error}</div>}
+        {error && <div className="text-red-600 mb-3 text-sm">{error}</div>}{" "}
         <button
           type="submit"
-          className="w-full bg-green-600 text-white py-2 rounded-md font-semibold hover:bg-green-700 transition"
+          disabled={loading}
+          className={`w-full py-2 rounded-md font-semibold transition ${
+            loading
+              ? "bg-gray-400 cursor-not-allowed"
+              : "bg-green-600 hover:bg-green-700"
+          } text-white`}
         >
-          Đăng nhập
-        </button>
-        <div className="mt-4 text-xs text-gray-500">
-          <div><b>Lab-Staff</b>: lab1 / lab123</div>
-          <div><b>Registration-staff</b>: reg1 / reg123</div>
-          <div><b>Manager</b>: manager1 / manager123</div>
-          <div><b>Doctor</b>: doctor1 / doc123</div>
-        </div>
+          {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+        </button>{" "}
       </form>
     </div>
   );

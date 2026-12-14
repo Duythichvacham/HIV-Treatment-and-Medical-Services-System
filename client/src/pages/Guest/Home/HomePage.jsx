@@ -1,241 +1,348 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from "react";
+import { Link, Navigate } from "react-router-dom";
+import ServiceCard from "../../../components/common/ServiceCard"; // Import ServiceCard component
+import DoctorCard from "../../../components/common/DoctorCard";
+import { getDoctors, getServices } from "../../../services/api";
+import { useAuth } from "../../../contexts/AuthContext";
+import NewsSection from "./NewsSection";
+import { AnimatePresence, motion, useInView } from "framer-motion";
+import { getDoctorImage } from "../../../utils/doctorImageUtils";
 
 const HomePage = () => {
+  const { user, isAuthenticated, isStaff, getDefaultPath } = useAuth();
+
+  const [doctors, setDoctors] = useState([]);
+  const [loadingDoctors, setLoadingDoctors] = useState(true);
+  const [doctorsError, setDoctorsError] = useState(null);
+
+  const [services, setServices] = useState([]);
+  const [loadingServices, setLoadingServices] = useState(true);
+  const [servicesError, setServicesError] = useState(null);
+
+  useEffect(() => {
+    const fetchDoctors = async () => {
+      try {
+        const response = await getDoctors();
+        // Handle both response.data and direct response
+        const data = response.data || response;
+        setDoctors(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error("Error fetching doctors:", err);
+        setDoctorsError("Không thể tải danh sách bác sĩ.");
+      } finally {
+        setLoadingDoctors(false);
+      }
+    };
+    const fetchServices = async () => {
+      try {
+        const response = await getServices("test");
+        console.log("Services response:", response);
+        // Handle API response structure {message: "", data: [...]}
+        const data = response.data || response;
+        setServices(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error("Error fetching services:", err);
+        setServicesError("Không thể tải danh sách dịch vụ.");
+      } finally {
+        setLoadingServices(false);
+      }
+    };
+
+    fetchDoctors();
+    fetchServices();
+  }, []); // Map services to display format based on actual DB data
+  const getServiceDisplayData = (serviceName) => {
+    const mappings = {
+      "khẳng định": {
+        icon: <span>✅</span>,
+        iconBg: "bg-green-600",
+      },
+      "sàng lọc": {
+        icon: <span>🔍</span>,
+        iconBg: "bg-blue-600",
+      },
+      "xét nghiệm": {
+        icon: <span>�</span>,
+        iconBg: "bg-purple-600",
+      },
+    };
+
+    const key = Object.keys(mappings).find((k) =>
+      serviceName.toLowerCase().includes(k)
+    );
+
+    return (
+      mappings[key] || {
+        icon: <span>🏥</span>,
+        iconBg: "bg-blue-600",
+      }
+    );
+  };
+
+  // Redirect staff users to their dashboard
+  if (isAuthenticated() && isStaff()) {
+    return <Navigate to={getDefaultPath(user.role)} replace />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Header và Footer đã được bọc ở App.jsx, không render ở đây */}
       <main className="flex-grow">
         {/* Hero Section */}
-        <section className="bg-white text-green-700 py-20 shadow-lg">
-          <div className="max-w-4xl mx-auto text-center space-y-6 px-4">
-            <div className="text-2xl font-bold tracking-wide">Trung tâm chăm sóc HIV hàng đầu Việt Nam</div>
-            <h1 className="text-4xl md:text-5xl font-extrabold mb-4 text-green-800">"Đồng hành cùng sức khỏe của bạn"</h1>
-            <p className="text-lg font-medium text-green-600">Chăm sóc toàn diện, chuyên nghiệp và bảo mật</p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4 mt-8">
-              <Link to="/login/patient" className="bg-green-600 text-white px-8 py-3 rounded-full font-semibold shadow hover:bg-green-700 transition">Đăng nhập để đặt lịch</Link>
-              <span className="bg-green-100 text-green-700 px-6 py-3 rounded-full font-semibold shadow border border-green-300">Hotline 24/7: 1900-1234</span>
+        <SectionFadeIn delay={0}>
+          <section className="bg-white text-green-700 py-20 shadow-lg">
+            <div className="max-w-4xl mx-auto text-center space-y-6 px-4">
+              <div className="text-2xl font-bold tracking-wide">
+                Trung tâm chăm sóc HIV hàng đầu Việt Nam
+              </div>
+              <h1 className="text-4xl md:text-5xl font-extrabold mb-4 text-green-800">
+                "Đồng hành cùng sức khỏe của bạn"
+              </h1>
+              <p className="text-lg font-medium text-green-600">
+                Chăm sóc toàn diện, chuyên nghiệp và bảo mật
+              </p>
+              <div className="flex flex-col sm:flex-row justify-center gap-4 mt-8">
+                <Link
+                  to="/about"
+                  className="bg-white text-green-700 border border-green-600 px-8 py-3 rounded-full font-semibold shadow hover:bg-green-100 transition"
+                >
+                  Giới thiệu trung tâm
+                </Link>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </SectionFadeIn>
 
         {/* Về chúng tôi */}
-        <section className="bg-white py-16">
-          <div className="max-w-5xl mx-auto px-4">
-            <h2 className="text-3xl font-bold text-center text-green-700 mb-6">Về chúng tôi</h2>
-            <p className="text-center text-gray-600 mb-10">Với hơn 20 năm kinh nghiệm, chúng tôi cam kết mang đến dịch vụ chăm sóc sức khỏe chất lượng cao cho bệnh nhân HIV/AIDS.</p>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-green-50 rounded-xl p-6 shadow text-center">
-                <h3 className="font-bold text-xl text-green-700 mb-2">Sứ mệnh</h3>
-                <p className="text-gray-600">Chăm sóc toàn diện và tận tâm cho mọi bệnh nhân, góp phần xây dựng cộng đồng khỏe mạnh và không kỳ thị.</p>
-              </div>
-              <div className="bg-green-50 rounded-xl p-6 shadow text-center">
-                <h3 className="font-bold text-xl text-green-700 mb-2">Tầm nhìn</h3>
-                <p className="text-gray-600">Trở thành trung tâm chăm sóc HIV/AIDS hàng đầu khu vực, tiên phong trong công nghệ và phương pháp điều trị.</p>
-              </div>
-              <div className="bg-green-50 rounded-xl p-6 shadow text-center">
-                <h3 className="font-bold text-xl text-green-700 mb-2">Giá trị cốt lõi</h3>
-                <p className="text-gray-600">Tận tâm, chuyên nghiệp, hiện đại và luôn đặt bệnh nhân làm trung tâm trong mọi hoạt động.</p>
+        <SectionFadeIn delay={0.15}>
+          <section className="bg-white py-16">
+            <div className="max-w-5xl mx-auto px-4">
+              <h2 className="text-3xl font-bold text-center text-green-700 mb-6">
+                Về chúng tôi
+              </h2>
+              <p className="text-center text-gray-600 mb-10">
+                Với hơn 20 năm kinh nghiệm, chúng tôi cam kết mang đến dịch vụ
+                chăm sóc sức khỏe chất lượng cao cho bệnh nhân HIV/AIDS.
+              </p>
+              <div className="grid md:grid-cols-3 gap-8">
+                <div className="bg-green-50 rounded-xl p-6 shadow text-center">
+                  <h3 className="font-bold text-xl text-green-700 mb-2">
+                    Sứ mệnh
+                  </h3>
+                  <p className="text-gray-600">
+                    Chăm sóc toàn diện và tận tâm cho mọi bệnh nhân, góp phần
+                    xây dựng cộng đồng khỏe mạnh và không kỳ thị.
+                  </p>
+                </div>
+                <div className="bg-green-50 rounded-xl p-6 shadow text-center">
+                  <h3 className="font-bold text-xl text-green-700 mb-2">
+                    Tầm nhìn
+                  </h3>
+                  <p className="text-gray-600">
+                    Trở thành trung tâm chăm sóc HIV/AIDS hàng đầu khu vực, tiên
+                    phong trong công nghệ và phương pháp điều trị.
+                  </p>
+                </div>
+                <div className="bg-green-50 rounded-xl p-6 shadow text-center">
+                  <h3 className="font-bold text-xl text-green-700 mb-2">
+                    Giá trị cốt lõi
+                  </h3>
+                  <p className="text-gray-600">
+                    Tận tâm, chuyên nghiệp, hiện đại và luôn đặt bệnh nhân làm
+                    trung tâm trong mọi hoạt động.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* Dịch vụ nổi bật */}
-        <section className="bg-green-50 py-16">
-          <div className="max-w-6xl mx-auto px-4">
-            <h2 className="text-3xl font-bold text-center text-green-700 mb-2">Dịch vụ nổi bật</h2>
-            <p className="text-center text-gray-500 mb-10">Các dịch vụ chăm sóc sức khỏe toàn diện</p>
-            <div className="grid md:grid-cols-3 gap-8">
-              {/* Card 1 */}
-              <div className="bg-white rounded-xl p-8 shadow border border-green-100 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center mb-2">
-                    <div className="bg-green-600 text-white rounded-full w-10 h-10 flex items-center justify-center mr-3 font-bold text-xl">✓</div>
-                    <div>
-                      <h3 className="font-bold text-lg text-green-700">Xét nghiệm sàng lọc</h3>
-                      <p className="text-gray-500 text-sm">Sàng lọc HIV từ giai đoạn sớm (giai đoạn phơi nhiễm sau 18 ngày)</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center text-gray-500 text-sm mb-2">30 phút</div>
-                  <div className="text-right font-bold text-lg text-green-700 mb-2">169.000đ</div>
-                  <div className="font-semibold mb-1">Đặc điểm:</div>
-                  <ul className="text-green-700 text-sm list-disc list-inside mb-4">
-                    <li>Sàng lọc từ giai đoạn sớm</li>
-                    <li>Kết quả nhanh</li>
-                    <li>Bảo mật tuyệt đối</li>
-                  </ul>
-                </div>
-                <button className="bg-green-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-green-700 transition w-full mt-2">Xem chi tiết</button>
-              </div>
-              {/* Card 2 */}
-              <div className="bg-white rounded-xl p-8 shadow border border-green-100 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center mb-2">
-                    <div className="bg-green-600 text-white rounded-full w-10 h-10 flex items-center justify-center mr-3 font-bold text-xl">✓</div>
-                    <div>
-                      <h3 className="font-bold text-lg text-green-700">Xét nghiệm khẳng định</h3>
-                      <p className="text-gray-500 text-sm">Dùng cho trường hợp sau khi test Combo HIV Ag/Ab có phản ứng hoặc dương tính</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center text-gray-500 text-sm mb-2">60 phút</div>
-                  <div className="text-right font-bold text-lg text-green-700 mb-2">500.000đ</div>
-                  <div className="font-semibold mb-1">Đặc điểm:</div>
-                  <ul className="text-green-700 text-sm list-disc list-inside mb-4">
-                    <li>Độ chính xác cao</li>
-                    <li>Công nghệ hiện đại</li>
-                    <li>Báo cáo chi tiết</li>
-                  </ul>
-                </div>
-                <button className="bg-green-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-green-700 transition w-full mt-2">Xem chi tiết</button>
-              </div>
-              {/* Card 3 */}
-              <div className="bg-white rounded-xl p-8 shadow border border-green-100 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center mb-2">
-                    <div className="bg-red-500 text-white rounded-full w-10 h-10 flex items-center justify-center mr-3 font-bold text-xl">!</div>
-                    <div className="flex-1">
-                      <h3 className="font-bold text-lg text-red-600">PEP - Dự phòng sau phơi nhiễm HIV</h3>
-                      <span className="bg-red-100 text-red-600 text-xs px-2 py-1 rounded-full ml-2">Miễn phí</span>
-                      <p className="text-gray-500 text-sm">Phương pháp dự phòng HIV sau khi tiếp xúc với nguy cơ phơi nhiễm</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center text-gray-500 text-sm mb-2">28 ngày</div>
-                  <div className="text-right font-bold text-lg text-green-700 mb-2">Liên hệ</div>
-                  <div className="font-semibold mb-1">Đặc điểm:</div>
-                  <ul className="text-green-700 text-sm list-disc list-inside mb-4">
-                    <li>Hiệu quả lên đến 99%</li>
-                    <li>Trong vòng 72h</li>
-                    <li>Theo dõi chuyên nghiệp</li>
-                  </ul>
-                </div>
-                <button className="bg-green-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-green-700 transition w-full mt-2">Xem chi tiết</button>
-              </div>
-            </div>
-          </div>
-        </section>
+          </section>
+        </SectionFadeIn>
 
         {/* Đội ngũ bác sĩ chuyên nghiệp */}
-        <section className="bg-white py-16">
-          <div className="max-w-6xl mx-auto px-4">
-            <h2 className="text-3xl font-bold text-center text-green-700 mb-2">Đội ngũ bác sĩ chuyên nghiệp</h2>
-            <p className="text-center text-gray-500 mb-10">Các chuyên gia hàng đầu trong lĩnh vực HIV/AIDS</p>
-            <div className="grid md:grid-cols-4 gap-8">
-              {/* Card 1 */}
-              <div className="bg-green-50 rounded-xl p-6 shadow text-center border border-green-100 flex flex-col items-center">
-                <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="TS.BS Nguyễn Văn A" className="w-20 h-20 rounded-full object-cover mb-3 border-4 border-white shadow" />
-                <div className="font-bold text-lg text-green-700 mb-1">TS.BS Nguyễn Văn A</div>
-                <div className="text-sm text-green-600 mb-1">HIV/AIDS</div>
-                <div className="text-gray-600 text-sm mb-2">Chuyên gia hàng đầu về điều trị HIV/AIDS với 15 năm kinh nghiệm</div>
-                <div className="italic text-xs text-gray-500 mb-2">Tiến sĩ Y học - Đại học Y Hà Nội</div>
-                <div className="flex justify-between text-xs text-gray-500 mb-2 w-full">
-                  <span>15 năm</span>
-                  <span>2000+</span>
+        <SectionFadeIn delay={0.3}>
+          <section className="bg-white py-16">
+            <div className="max-w-6xl mx-auto px-4">
+              <h2 className="text-3xl font-bold text-center text-green-700 mb-2">
+                Đội ngũ bác sĩ chuyên nghiệp
+              </h2>
+              <p className="text-center text-gray-500 mb-10">
+                Các chuyên gia hàng đầu trong lĩnh vực HIV/AIDS
+              </p>
+              {loadingDoctors ? (
+                <div className="text-center p-6">
+                  Đang tải danh sách bác sĩ...
                 </div>
-                <div className="text-xs text-gray-500 mb-2 w-full">Thứ 2-6, 8:00-17:00</div>
-                <div className="flex justify-between items-center w-full mb-2">
-                  <span className="text-yellow-500 font-bold flex items-center">★ 4.9</span>
-                  <span className="bg-green-600 text-white text-xs px-2 py-1 rounded-full">Có lịch</span>
+              ) : doctorsError ? (
+                <div className="text-center p-6 text-red-500">
+                  {doctorsError}
                 </div>
-                <button className="bg-green-600 text-white px-3 py-1 rounded-full text-xs hover:bg-green-700 transition w-full">Xem chi tiết</button>
-              </div>
-              {/* Card 2 */}
-              <div className="bg-green-50 rounded-xl p-6 shadow text-center border border-green-100 flex flex-col items-center">
-                <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="BS.CKI Trần Thị B" className="w-20 h-20 rounded-full object-cover mb-3 border-4 border-white shadow" />
-                <div className="font-bold text-lg text-green-700 mb-1">BS.CKI Trần Thị B</div>
-                <div className="text-sm text-green-600 mb-1">Nội khoa</div>
-                <div className="text-gray-600 text-sm mb-2">Bác sĩ nội khoa giàu kinh nghiệm trong điều trị các bệnh lý phức tạp</div>
-                <div className="italic text-xs text-gray-500 mb-2">Bác sĩ chuyên khoa I - Bệnh viện Bạch Mai</div>
-                <div className="flex justify-between text-xs text-gray-500 mb-2 w-full">
-                  <span>12 năm</span>
-                  <span>1500+</span>
-                </div>
-                <div className="text-xs text-gray-500 mb-2 w-full">Thứ 2,4,6. 8:00-12:00</div>
-                <div className="flex justify-between items-center w-full mb-2">
-                  <span className="text-yellow-500 font-bold flex items-center">★ 4.8</span>
-                  <span className="bg-green-600 text-white text-xs px-2 py-1 rounded-full">Có lịch</span>
-                </div>
-                <button className="bg-green-600 text-white px-3 py-1 rounded-full text-xs hover:bg-green-700 transition w-full">Xem chi tiết</button>
-              </div>
-              {/* Card 3 */}
-              <div className="bg-green-50 rounded-xl p-6 shadow text-center border border-green-100 flex flex-col items-center">
-                <img src="https://randomuser.me/api/portraits/men/45.jpg" alt="BS Lê Văn C" className="w-20 h-20 rounded-full object-cover mb-3 border-4 border-white shadow" />
-                <div className="font-bold text-lg text-green-700 mb-1">BS Lê Văn C</div>
-                <div className="text-sm text-green-600 mb-1">Tâm lý</div>
-                <div className="text-gray-600 text-sm mb-2">Chuyên gia tâm lý hỗ trợ bệnh nhân HIV/AIDS vượt qua khó khăn</div>
-                <div className="italic text-xs text-gray-500 mb-2">Thạc sĩ Tâm lý học - Đại học Sư phạm Hà Nội</div>
-                <div className="flex justify-between text-xs text-gray-500 mb-2 w-full">
-                  <span>8 năm</span>
-                  <span>800+</span>
-                </div>
-                <div className="text-xs text-gray-500 mb-2 w-full">Thứ 3,5,7. 14:00-18:00</div>
-                <div className="flex justify-between items-center w-full mb-2">
-                  <span className="text-yellow-500 font-bold flex items-center">★ 4.7</span>
-                  <span className="bg-gray-400 text-white text-xs px-2 py-1 rounded-full">Hết lịch</span>
-                </div>
-                <button className="bg-green-600 text-white px-3 py-1 rounded-full text-xs hover:bg-green-700 transition w-full">Xem chi tiết</button>
-              </div>
-              {/* Card 4 */}
-              <div className="bg-green-50 rounded-xl p-6 shadow text-center border border-green-100 flex flex-col items-center">
-                <img src="https://randomuser.me/api/portraits/women/65.jpg" alt="BS Phạm Thị D" className="w-20 h-20 rounded-full object-cover mb-3 border-4 border-white shadow" />
-                <div className="font-bold text-lg text-green-700 mb-1">BS Phạm Thị D</div>
-                <div className="text-sm text-green-600 mb-1">Xét nghiệm</div>
-                <div className="text-gray-600 text-sm mb-2">Chuyên gia xét nghiệm và chẩn đoán HIV với nhiều năm kinh nghiệm</div>
-                <div className="italic text-xs text-gray-500 mb-2">Bác sĩ Y học - Đại học Y Dược TP.HCM</div>
-                <div className="flex justify-between text-xs text-gray-500 mb-2 w-full">
-                  <span>10 năm</span>
-                  <span>3000+</span>
-                </div>
-                <div className="text-xs text-gray-500 mb-2 w-full">Thứ 2-7. 7:00-16:00</div>
-                <div className="flex justify-between items-center w-full mb-2">
-                  <span className="text-yellow-500 font-bold flex items-center">★ 4.6</span>
-                  <span className="bg-green-600 text-white text-xs px-2 py-1 rounded-full">Có lịch</span>
-                </div>
-                <button className="bg-green-600 text-white px-3 py-1 rounded-full text-xs hover:bg-green-700 transition w-full">Xem chi tiết</button>
-              </div>
+              ) : (
+                <DoctorSlider doctors={doctors} />
+              )}
             </div>
-          </div>
-        </section>
+          </section>
+        </SectionFadeIn>
+
+        {/* Dịch vụ nổi bật */}
+        <SectionFadeIn delay={0.45}>
+          <section className="bg-green-50 py-16">
+            <div className="max-w-6xl mx-auto px-4">
+              <h2 className="text-3xl font-bold text-center text-green-700 mb-2">
+                Dịch vụ nổi bật
+              </h2>{" "}
+              <p className="text-center text-gray-500 mb-10">
+                Các dịch vụ chăm sóc sức khỏe toàn diện
+              </p>
+              {loadingServices ? (
+                <div className="text-center p-6">
+                  Đang tải danh sách dịch vụ...
+                </div>
+              ) : servicesError ? (
+                <div className="text-center p-6 text-red-500">
+                  {servicesError}
+                </div>
+              ) : (
+                <div className="grid md:grid-cols-3 gap-8">
+                  {services && services.length > 0 ? (
+                    services.slice(0, 3).map((service) => {
+                      const displayData = getServiceDisplayData(
+                        service.name || ""
+                      );
+                      return (
+                        <ServiceCard
+                          key={service.service_id || service.id}
+                          iconBg={displayData.iconBg}
+                          iconColor="text-white"
+                          icon={displayData.icon}
+                          name={service.name || "Dịch vụ"}
+                          description={
+                            service.description ||
+                            "Dịch vụ chăm sóc sức khỏe chuyên nghiệp"
+                          }
+                          price={
+                            service.price === 0 || service.price === null
+                              ? "Miễn phí"
+                              : `${Number(service.price).toLocaleString()}đ`
+                          }
+                          link={`/service/${service.service_id || service.id}`}
+                        />
+                      );
+                    })
+                  ) : (
+                    <div className="col-span-3 text-center p-6 text-gray-500">
+                      Chưa có dịch vụ nào
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        </SectionFadeIn>
+
+        <NewsSection />
 
         {/* Chứng nhận & Giấy phép */}
-        <section className="bg-green-50 py-16">
-          <div className="max-w-5xl mx-auto px-4">
-            <h2 className="text-3xl font-bold text-center text-green-700 mb-6">Chứng nhận & Giấy phép</h2>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-white rounded-xl p-6 shadow text-center border border-green-100">
-                <div className="font-bold text-lg text-green-700 mb-2">Chứng nhận ISO 9001:2015</div>
-                <div className="text-gray-600">Hệ thống quản lý chất lượng quốc tế</div>
-              </div>
-              <div className="bg-white rounded-xl p-6 shadow text-center border border-green-100">
-                <div className="font-bold text-lg text-green-700 mb-2">Giấy phép hoạt động</div>
-                <div className="text-gray-600">Được cấp bởi Sở Y tế TP.HCM</div>
-              </div>
-              <div className="bg-white rounded-xl p-6 shadow text-center border border-green-100">
-                <div className="font-bold text-lg text-green-700 mb-2">Chứng nhận WHO</div>
-                <div className="text-gray-600">Đạt chuẩn quốc tế về chăm sóc HIV/AIDS</div>
+        <SectionFadeIn delay={0.6}>
+          <section className="bg-green-50 py-16">
+            <div className="max-w-5xl mx-auto px-4">
+              <h2 className="text-3xl font-bold text-center text-green-700 mb-6">
+                Chứng nhận & Giấy phép
+              </h2>
+              <div className="grid md:grid-cols-3 gap-8">
+                <div className="bg-white rounded-xl p-6 shadow text-center border border-green-100">
+                  <div className="font-bold text-lg text-green-700 mb-2">
+                    Chứng nhận ISO 9001:2015
+                  </div>
+                  <div className="text-gray-600">
+                    Hệ thống quản lý chất lượng quốc tế
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl p-6 shadow text-center border border-green-100">
+                  <div className="font-bold text-lg text-green-700 mb-2">
+                    Giấy phép hoạt động
+                  </div>
+                  <div className="text-gray-600">
+                    Được cấp bởi Sở Y tế TP.HCM
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl p-6 shadow text-center border border-green-100">
+                  <div className="font-bold text-lg text-green-700 mb-2">
+                    Chứng nhận WHO
+                  </div>
+                  <div className="text-gray-600">
+                    Đạt chuẩn quốc tế về chăm sóc HIV/AIDS
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* Tin tức & Sự kiện */}
-        <section className="bg-white py-16">
-          <div className="max-w-6xl mx-auto px-4">
-            <h2 className="text-3xl font-bold text-center text-green-700 mb-6">Tin tức & Sự kiện</h2>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-green-50 rounded-xl p-6 shadow hover:shadow-lg transition border border-green-100">
-                <div className="font-bold text-lg text-green-700 mb-2">Khởi động chương trình xét nghiệm miễn phí HIV tháng 12</div>
-                <div className="text-xs text-gray-500 mb-2">05/12/2024</div>
-                <div className="text-gray-600 mb-4">Trung tâm sẽ tổ chức xét nghiệm miễn phí HIV cho cộng đồng trong tháng 12/2024...</div>
-                <Link to="/news/1" className="text-green-600 hover:underline font-medium text-sm">Đọc thêm →</Link>
-              </div>
-              {/* ...Thêm các tin khác tương tự... */}
-            </div>
-          </div>
-        </section>
+          </section>
+        </SectionFadeIn>
       </main>
     </div>
   );
 };
+
+function DoctorSlider({ doctors }) {
+  const [startIndex, setStartIndex] = React.useState(0);
+  const [pageKey, setPageKey] = React.useState(0);
+  const itemsPerPage = 3;
+  const total = doctors.length;
+
+  React.useEffect(() => {
+    if (total <= itemsPerPage) return;
+    const interval = setInterval(() => {
+      setStartIndex((prev) => {
+        const next = (prev + itemsPerPage) % total;
+        setPageKey((k) => k + 1);
+        return next;
+      });
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [total]);
+
+  const visible = [];
+  for (let i = 0; i < Math.min(itemsPerPage, total); i++) {
+    visible.push(doctors[(startIndex + i) % total]);
+  }
+
+  return (
+    <div className="relative min-h-[320px]">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={pageKey}
+          initial={{ opacity: 0, x: 60 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -60 }}
+          transition={{ duration: 0.6, ease: "easeInOut" }}
+          className="grid sm:grid-cols-1 md:grid-cols-3 gap-8"
+        >
+          {visible.map((doc) => (
+            <DoctorCard
+              key={doc.id}
+              image={doc.avatar}
+              name={doc.name}
+              link={`/doctors/${doc.id}`}
+            />
+          ))}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function SectionFadeIn({ children, delay = 0 }) {
+  const ref = React.useRef();
+  const inView = useInView(ref, { once: true, margin: "-100px" });
+  return (
+    <motion.section
+      ref={ref}
+      initial={{ opacity: 0, y: 40 }}
+      animate={inView ? { opacity: 1, y: 0 } : {}}
+      transition={{ duration: 0.7, ease: "easeOut", delay }}
+      className="w-full"
+    >
+      {children}
+    </motion.section>
+  );
+}
 
 export default HomePage;

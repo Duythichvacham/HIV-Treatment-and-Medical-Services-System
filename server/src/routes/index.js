@@ -1,27 +1,64 @@
-const express = require('express');
-const router = express.Router();
+require("dotenv").config({path: process.env.ENV_FILE || '.env'});
+const authRouter = require("./auth");
+const patientRouter = require("./patient");
+const userRouter = require("./user");
+const authMiddleware = require("../middlewares/authMiddleware");
+const blogRouter = require("./blog");
+const appointmentRouter = require("./appointment");
+const labStaffRouter = require("./lab-staff");
+const doctorRouter = require("./doctor");
+const publicRouter = require("./public");
+const registrationRouter = require("./registration");
+const slotRouter = require("./slot");
+const arvRegimenRouter = require("./arvRegimen");
+const clinicalRouter = require("./clinical");
+const prescriptionRouter = require("./prescriptions");
+const testRequestRouter = require("./testRequest");
+const paymentRoutes = require("./payment");
+const managerRouter = require("./manager");
+// thằng nào fix mà xóa cái gì nữa t đấm vô mỏ nhé :v
 
-const authRouter = require('./auth');
-const patientRouter = require('./patients');
-const userRouter = require('./users');
-const appointmentRouter = require('./appointments');
-const testRouter = require('./test');
-
+// mấy thằng này sẽ đẩy qua app.js để gọi sau - tiền tố thì sẽ lấy trong file .env
+// Thông tin api example:
+/**
+ * API name
+ * Prefix: prefix/resource
+ */
 function route(app) {
-    //POST, cập nhật status cho appointments
-    app.use('/api/v1/appointments', appointmentRouter);
+  // console.log("BODY:", req.body);
+  app.use(`${process.env.API_PREFIX}/public`, publicRouter);
 
-    ///api/v1/lab/appointments/finished||in-progress||queue
-    app.use('/api/v1/lab/appointments', appointmentRouter);
+  //login -- thằng này sẽ gom qua user route - thêm chức năng refresh token, logout,register
+  app.use(`${process.env.API_PREFIX}/auth`, authRouter);
 
-    ///api/v1/test-requests/{id}/status (PATCH, cập nhật status của TestRequests nếu service_type là "examinationination")
-    app.use('/api/v1/test-requests', testRouter);
+  //API vnpay  Prefix : api/payment
+  app.use(`${process.env.API_PREFIX}/payment`, paymentRoutes);
+ 
+  app.use(`${process.env.API_PREFIX}/doctors`, authMiddleware, doctorRouter);
+ 
+  app.use(`${process.env.API_PREFIX}/patients`, authMiddleware, patientRouter);
+  
+  //các thao tác liên quan đến appointments
+  app.use(`${process.env.API_PREFIX}/appointments`, authMiddleware, appointmentRouter);
+ 
+  app.use(`${process.env.API_PREFIX}/lab`, authMiddleware, labStaffRouter);
+  
+  // Registration Staff routes - temporarily bypass auth for testing
+  app.use(`${process.env.API_PREFIX}/registrations`, authMiddleware, registrationRouter);
 
-    ///api/v1/lab/test-notes/{test_note_id} (GET, lấy chi tiết phiếu xét nghiệm)
-    app.use('/api/v1/lab/test-notes', testRouter);
-    
-    ///api/v1/lab/test-results (POST, nhập kết quả xét nghiệm và hoàn thành)
-    app.use('/api/v1/lab/test-results', testRouter);
+  app.use(`${process.env.API_PREFIX}/slots`, slotRouter);
+  
+  app.use(`${process.env.API_PREFIX}/arv-regimens`, authMiddleware, arvRegimenRouter);
+  
+  app.use(`${process.env.API_PREFIX}/clinical`, authMiddleware, clinicalRouter);
+  
+  app.use(`${process.env.API_PREFIX}/prescriptions`, authMiddleware, prescriptionRouter);
+
+  app.use(`${process.env.API_PREFIX}/test-request`, authMiddleware, testRequestRouter);
+  
+  app.use(`${process.env.API_PREFIX}/managers`, authMiddleware, managerRouter);
+
+  app.use(`${process.env.API_PREFIX}/blogs`, blogRouter);
 }
 
 module.exports = route;

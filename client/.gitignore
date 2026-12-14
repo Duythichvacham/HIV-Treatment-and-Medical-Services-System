@@ -31,3 +31,11 @@ dist-ssr
 
 #Node
 node_modules/
+.env
+.env.*
+logs/
+target/
+.idea/
+.vscode/
+# Allow example file
+!.env.example

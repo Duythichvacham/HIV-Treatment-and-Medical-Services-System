@@ -1,76 +1,176 @@
-import React, { useState } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { Header, Footer, HomePage, StaffLogin, PatientLogin } from "./index";
+import React from "react";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
+import {
+  Header,
+  Footer,
+  HomePage,
+  StaffLogin,
+  PatientLogin,
+  DoctorDetail,
+} from "./index";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import ProtectedRoute from "./components/common/ProtectedRoute";
 import LabStaff from "./pages/Staff/LabStaff";
 import LabProcess from "./pages/Staff/LabProcess";
 import LabResult from "./pages/Staff/LabResult";
-import DoctorPage from "./pages/Guest/DoctorPage";
+import RegistrationStaff from "./pages/Staff/RegistrationStaff/RegistrationStaff";
+import DoctorDashboard from "./pages/Doctor/DoctorDashboardRefactored";
+import MainServiceDetail from "./pages/Guest/ServiceDetail/MainServiceDetail";
+import DoctorPage from "./pages/Guest/Doctor/DoctorPage";
 import Appointment from "./pages/Guest/Appointment";
-function App() {
-  // State lưu thông tin user đăng nhập
-  const [user, setUser] = useState(null);
+import AppointmentHistory from "./pages/Patient/AppointmentHistory";
+import AboutPage from "./pages/Guest/Home/AboutPage";
+import NewsPage from "./pages/Guest/Home/NewsPage";
+import PatientProfile from "./pages/Patient/PatientProfile";
+import PatientRegister from "./pages/Auth/PatientRegister";
+// import LabStaffDashboard from "./pages/LabStaffv2/LabStaffDashboard";
+import LabStaffDashboardV2 from "./pages/LabStaffv2/LabStaffDashboardV2";
+import DoctorProfile from "./pages/Doctor/DoctorProfile";
 
+import PaymentResult from "./pages/Payment/PaymentResult";
+import Manager from "./pages/Manager/ManagerDashboard";
+import Blogs from "./pages/Guest/Home/Blogs";
+import BlogDetails from "./pages/Guest/Home/BlogDetails";
+function App() {
   return (
-    <Router>
-      <div className="min-h-screen bg-gray-50 flex flex-col">
-        <Header user={user} setUser={setUser} />
-        <main className="flex-1">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route
-              path="/login/staff"
-              element={<StaffLogin onLogin={setUser} />}
-            />
-            <Route
-              path="/login/patient"
-              element={<PatientLogin onLogin={setUser} />}
-            />
-            <Route path="/lab-staff" element={<LabStaff user={user} />} />
-            <Route path="/lab-process" element={<LabProcess />} />
-            <Route path="/lab-result" element={<LabResult />} />
-            <Route path="/register" element={<RegisterPlaceholder />} />
-            <Route path="/doctorpage" element={<DoctorPage />} />
-            <Route path="/Appointment" element={<Appointment />} />
-          </Routes>
-        </main>
-        {/* Chỉ hiển thị Footer cho guest và bệnh nhân */}
-        {(!user || user.role === "Patient") && <Footer />}
-      </div>
-    </Router>
+    <AuthProvider>
+      <Router>
+        <AppContent />
+      </Router>
+    </AuthProvider>
   );
 }
 
-// Trang chọn loại đăng nhập
-function LoginSelect() {
+function AppContent() {
+  const location = useLocation();
+  const { user } = useAuth();
+  // Chỉ ẩn header ở trang login staff, trang login patient vẫn có header
+  const hideHeader = location.pathname === "/login/staff";
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-6">
-      <h2 className="text-2xl font-bold text-green-700 mb-4">
-        Chọn loại đăng nhập
-      </h2>
-      <div className="flex gap-6">
-        <a
-          href="/login/patient"
-          className="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold shadow hover:bg-green-700 transition"
-        >
-          Đăng nhập Bệnh nhân
-        </a>
-        <a
-          href="/login/staff"
-          className="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold shadow hover:bg-blue-700 transition"
-        >
-          Đăng nhập Nhân viên
-        </a>
-      </div>
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {!hideHeader && <Header />}
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login/staff" element={<StaffLogin />} />
+          <Route path="/login/patient" element={<PatientLogin />} />
+          {/* Protected Staff Routes */}
+          <Route
+            path="/lab-staff"
+            element={
+              <ProtectedRoute staffOnly={true} requiredRole="Lab-Staff">
+                {/* <LabStaff /> */}
+                {/* <LabStaffDashboard /> */}
+                <LabStaffDashboardV2 />
+              </ProtectedRoute>
+            }
+          />
+          {/* <Route
+            path="/lab-process"
+            element={
+              <ProtectedRoute staffOnly={true} requiredRole="Lab-Staff">
+                <LabProcess />
+                
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/lab-result"
+            element={
+              <ProtectedRoute staffOnly={true} requiredRole="Lab-Staff">
+                <LabResult />
+               
+              </ProtectedRoute>
+            }
+          /> */}
+          <Route
+            path="/registration-staff"
+            element={
+              <ProtectedRoute
+                staffOnly={true}
+                requiredRole="Registration-staff"
+              >
+                <RegistrationStaff />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/doctor-dashboard"
+            element={
+              <ProtectedRoute staffOnly={true} requiredRole="Doctor">
+                <DoctorDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/manager"
+            element={
+              <ProtectedRoute staffOnly={true} requiredRole="Manager">
+                <Manager />
+              </ProtectedRoute>
+            }
+          />
+          {/* Guest/Patient Routes */}
+          <Route
+            path="/appointment-history"
+            element={
+              <ProtectedRoute>
+                <AppointmentHistory />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/register" element={<PatientRegister />} />
+          <Route path="/service/:serviceId" element={<MainServiceDetail />} />
+          <Route path="/doctors/:id" element={<DoctorDetail />} />
+          <Route path="/doctorpage" element={<DoctorPage />} />
+          <Route path="/appointment" element={<Appointment />} />
+          <Route path="/about" element={<AboutPage />} />
+          {/* <Route path="/news" element={<NewsPage />} /> */}
+          <Route path="/news" element={<Blogs />} />
+          <Route path="/news/:id" element={<BlogDetails />} />
+          {/* Protected Patient Routes */}
+          <Route
+            path="/profile"
+            element={
+              user?.role === "Patient" ? (
+                <ProtectedRoute>
+                  <PatientProfile />
+                </ProtectedRoute>
+              ) : user?.role === "Doctor" ? (
+                <ProtectedRoute staffOnly={true} requiredRole="Doctor">
+                  <DoctorProfile />
+                </ProtectedRoute>
+              ) : user?.role === "Lab-Staff" ||
+                user?.role === "Registration-staff" ? (
+                <ProtectedRoute staffOnly={true}>
+                  <StaffProfile />
+                </ProtectedRoute>
+              ) : (
+                <div className="min-h-[60vh] flex items-center justify-center text-gray-500">
+                  Bạn chưa đăng nhập hoặc không có quyền truy cập.
+                </div>
+              )
+            }
+          />
+          // Thêm route mới
+          <Route path="/payment-result" element={<PaymentResult />} />
+        </Routes>
+      </main>
+      {/* Chỉ hiển thị Footer cho guest và bệnh nhân */}
+      {(!user || user.role === "Patient") && <Footer />}
     </div>
   );
 }
 
-// Trang đăng ký placeholder
-function RegisterPlaceholder() {
+function StaffProfile() {
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
-      <h2 className="text-2xl font-bold text-green-700">Trang đăng ký</h2>
-      <div className="text-gray-500">Tính năng đang phát triển.</div>
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 text-xl text-green-700">
+      Trang hồ sơ nhân viên (đang phát triển)
     </div>
   );
 }
